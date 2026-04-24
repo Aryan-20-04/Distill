@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ActionExtract — Turn Content into Steps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500&family=JetBrains+Mono:wght@300;400;500&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #1a1410;
+  --ink2: #2c2419;
+  --parchment: #f5f0e8;
+  --parchment2: #ede6d6;
+  --parchment3: #e4dbc8;
+  --gold: #c9a84c;
+  --gold2: #e8c96d;
+  --gold3: #a07830;
+  --rule: rgba(201,168,76,0.25);
+  --text-warm: #2c2419;
+  --muted: #7a6d5a;
+  --muted2: #a89880;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--parchment); color: var(--text-warm); font-family: 'Crimson Pro', Georgia, serif; line-height: 1.6; overflow-x: hidden; }
+a { text-decoration: none; color: inherit; }
+
+/* GRAIN */
+body::before {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: 0.5;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+}
+
+/* NAV */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 2.5rem; height: 64px;
+  background: rgba(245,240,232,0.93); backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--rule);
+}
+.nav-logo { display: flex; align-items: center; gap: 10px; font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 18px; color: var(--ink); }
+.nav-logo-mark { width: 30px; height: 30px; background: var(--ink); border-radius: 3px; display: flex; align-items: center; justify-content: center; }
+.nav-logo-mark span { font-family: 'Cormorant Garamond', serif; font-size: 15px; font-weight: 700; color: var(--gold); line-height: 1; }
+.nav-links { display: flex; align-items: center; gap: 2rem; position: absolute; left: 50%; transform: translateX(-50%); }
+.nav-links a { font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 400; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); transition: color 0.2s; }
+.nav-links a:hover { color: var(--ink); }
+.nav-cta { display: flex; gap: 8px; }
+.btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 20px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: all 0.18s; border: none; border-radius: 2px; }
+.btn-ghost { background: transparent; border: 1px solid var(--rule); color: var(--muted); }
+.btn-ghost:hover { border-color: var(--gold); color: var(--ink); }
+.btn-gold { background: var(--ink); color: var(--gold); border: 1px solid var(--ink); }
+.btn-gold:hover { background: var(--ink2); }
+
+/* HERO */
+.hero { min-height: 100vh; padding: 64px 2.5rem 0; display: flex; flex-direction: column; }
+.hero-inner { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4rem 0 2.5rem; }
+.hero-kicker { display: inline-flex; align-items: center; gap: 10px; margin-bottom: 2rem; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 400; letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold3); }
+.hero-kicker::before, .hero-kicker::after { content: '—'; color: var(--rule); font-size: 14px; }
+.hero h1 { font-family: 'Cormorant Garamond', serif; font-size: clamp(58px, 9vw, 112px); font-weight: 300; line-height: 0.94; letter-spacing: -0.02em; margin-bottom: 0.6em; max-width: 860px; color: var(--ink); }
+.hero h1 em { font-style: italic; color: var(--gold3); }
+.hero h1 .rule-line { display: block; height: 1px; background: linear-gradient(90deg, transparent, var(--rule), transparent); margin: 0.3em auto; width: 75%; }
+.hero-sub { font-family: 'Crimson Pro', serif; font-size: 20px; font-weight: 300; font-style: italic; color: var(--muted); max-width: 400px; line-height: 1.55; margin-bottom: 2.5rem; }
+.hero-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-bottom: 1.5rem; }
+.btn-lg { padding: 12px 32px; font-size: 10px; }
+.hero-note { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted2); letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* DEMO CARD */
+.demo-wrap { max-width: 720px; margin: 0 auto 5.5rem; width: 100%; }
+.demo-card { background: var(--ink); border: 1px solid rgba(201,168,76,0.2); border-radius: 4px; overflow: hidden; box-shadow: 0 24px 80px rgba(26,20,16,0.16), 0 4px 16px rgba(26,20,16,0.1); }
+.demo-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid rgba(201,168,76,0.1); background: rgba(201,168,76,0.04); }
+.demo-dot { width: 10px; height: 10px; border-radius: 50%; }
+.demo-bar-title { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted2); margin: 0 auto; letter-spacing: 0.1em; }
+.demo-input-area { padding: 1.25rem 1.5rem; }
+.demo-input-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted2); margin-bottom: 8px; }
+.demo-text { font-family: 'Crimson Pro', serif; font-size: 14px; font-style: italic; color: rgba(245,240,232,0.6); line-height: 1.7; }
+.demo-arrow { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px; border-top: 1px solid rgba(201,168,76,0.1); border-bottom: 1px solid rgba(201,168,76,0.1); background: rgba(201,168,76,0.04); }
+.demo-arrow span { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--gold); letter-spacing: 0.08em; }
+.demo-output { display: grid; grid-template-columns: 1fr 1fr; }
+.demo-col { padding: 1.25rem 1.5rem; }
+.demo-col:first-child { border-right: 1px solid rgba(201,168,76,0.1); }
+.demo-col-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.15em; margin-bottom: 12px; }
+.demo-col:first-child .demo-col-label { color: #7ab3ff; }
+.demo-col:last-child .demo-col-label { color: var(--gold); }
+.demo-point { display: flex; gap: 10px; margin-bottom: 8px; font-family: 'Crimson Pro', serif; font-size: 13px; color: rgba(245,240,232,0.7); line-height: 1.45; }
+.demo-point::before { content: '§'; color: var(--muted2); flex-shrink: 0; font-size: 11px; padding-top: 1px; }
+.demo-step { display: flex; gap: 10px; margin-bottom: 8px; font-family: 'Crimson Pro', serif; font-size: 13px; color: rgba(245,240,232,0.7); line-height: 1.45; align-items: flex-start; }
+.demo-step-box { width: 13px; height: 13px; border: 1px solid rgba(201,168,76,0.35); border-radius: 1px; flex-shrink: 0; margin-top: 2px; }
+
+/* TICKER */
+.ticker-wrap { overflow: hidden; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 12px 0; background: var(--parchment2); }
+.ticker { display: flex; gap: 3rem; animation: ticker 22s linear infinite; white-space: nowrap; width: max-content; }
+.ticker-item { font-family: 'Cormorant Garamond', serif; font-size: 14px; font-style: italic; color: var(--muted); display: flex; align-items: center; gap: 14px; }
+.ticker-item::after { content: '❧'; font-style: normal; color: var(--gold3); opacity: 0.5; font-size: 12px; }
+@keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* SECTIONS */
+section { padding: 5rem 2.5rem; }
+.container { max-width: 1040px; margin: 0 auto; }
+.section-eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.2em; color: var(--gold3); margin-bottom: 1rem; display: flex; align-items: center; gap: 10px; }
+.section-eyebrow::after { content: ''; flex: 0 0 32px; height: 1px; background: var(--rule); }
+.section-title { font-family: 'Cormorant Garamond', serif; font-size: clamp(36px, 5vw, 56px); font-weight: 300; line-height: 1.05; color: var(--ink); margin-bottom: 1rem; }
+.section-title em { font-style: italic; color: var(--gold3); }
+.section-sub { font-family: 'Crimson Pro', serif; font-size: 18px; font-weight: 300; font-style: italic; color: var(--muted); max-width: 460px; line-height: 1.6; }
+
+/* FEATURES */
+.features-section { background: var(--ink); border-top: 1px solid rgba(201,168,76,0.15); border-bottom: 1px solid rgba(201,168,76,0.15); }
+.features-section .section-eyebrow { color: var(--gold); }
+.features-section .section-eyebrow::after { background: rgba(201,168,76,0.25); }
+.features-section .section-title { color: var(--parchment); }
+.features-section .section-title em { color: var(--gold2); }
+.features-section .section-sub { color: var(--muted2); }
+.features-grid { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid rgba(201,168,76,0.12); margin-top: 3.5rem; border-radius: 3px; overflow: hidden; }
+.feature-card { padding: 2rem; border-right: 1px solid rgba(201,168,76,0.1); border-bottom: 1px solid rgba(201,168,76,0.1); transition: background 0.2s; }
+.feature-card:nth-child(3n) { border-right: none; }
+.feature-card:nth-last-child(-n+3) { border-bottom: none; }
+.feature-card:hover { background: rgba(201,168,76,0.04); }
+.feature-num { font-family: 'Cormorant Garamond', serif; font-size: 52px; font-weight: 300; color: rgba(201,168,76,0.14); line-height: 1; margin-bottom: 1rem; }
+.feature-title { font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 500; color: var(--parchment); margin-bottom: 8px; }
+.feature-desc { font-family: 'Crimson Pro', serif; font-size: 15px; font-weight: 300; color: var(--muted2); line-height: 1.65; }
+
+/* HOW IT WORKS */
+.steps-grid { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 3.5rem; border-top: 1px solid var(--rule); }
+.step { padding: 2.5rem 2.5rem 2.5rem 0; position: relative; }
+.step:not(:last-child)::after { content: ''; position: absolute; right: 0; top: 2.5rem; bottom: 2.5rem; width: 1px; background: var(--rule); }
+.step:not(:first-child) { padding-left: 2.5rem; }
+.step-num { font-family: 'Cormorant Garamond', serif; font-size: 80px; font-weight: 300; color: rgba(160,120,48,0.18); line-height: 1; letter-spacing: -0.04em; margin-bottom: 1rem; display: block; }
+.step-title { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 500; color: var(--ink); margin-bottom: 8px; }
+.step-desc { font-family: 'Crimson Pro', serif; font-size: 16px; font-weight: 300; color: var(--muted); line-height: 1.6; }
+
+/* PRICING */
+.pricing-section { background: var(--parchment2); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.pricing-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; max-width: 620px; margin: 3rem auto 0; }
+.pricing-card { background: var(--parchment); border: 1px solid var(--rule); padding: 2rem; border-radius: 3px; }
+.pricing-card.featured { background: var(--ink); border-color: rgba(201,168,76,0.3); box-shadow: 0 16px 48px rgba(26,20,16,0.14); }
+.pricing-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.15em; color: var(--muted); margin-bottom: 1rem; }
+.pricing-card.featured .pricing-label { color: var(--gold); }
+.pricing-price { font-family: 'Cormorant Garamond', serif; font-size: 52px; font-weight: 300; letter-spacing: -0.03em; color: var(--ink); line-height: 1; margin-bottom: 4px; }
+.pricing-card.featured .pricing-price { color: var(--parchment); }
+.pricing-period { font-family: 'Crimson Pro', serif; font-size: 14px; font-style: italic; color: var(--muted); margin-bottom: 1.5rem; }
+.pricing-card.featured .pricing-period { color: var(--muted2); }
+.pricing-rule { height: 1px; background: var(--rule); margin-bottom: 1.25rem; }
+.pricing-card.featured .pricing-rule { background: rgba(201,168,76,0.15); }
+.pricing-features { list-style: none; margin-bottom: 2rem; }
+.pricing-features li { display: flex; align-items: flex-start; gap: 10px; font-family: 'Crimson Pro', serif; font-size: 15px; color: var(--muted); padding: 5px 0; line-height: 1.4; }
+.pricing-features li.has { color: var(--text-warm); }
+.pricing-card.featured .pricing-features li.has { color: var(--parchment); }
+.pricing-features li.no { opacity: 0.4; }
+.feat-check { font-size: 10px; font-family: 'JetBrains Mono', monospace; margin-top: 3px; flex-shrink: 0; }
+.feat-check.y { color: var(--gold3); }
+.pricing-card.featured .feat-check.y { color: var(--gold2); }
+.feat-check.n { color: var(--muted2); }
+.pricing-btn { display: block; width: 100%; text-align: center; padding: 11px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: all 0.15s; border-radius: 2px; }
+.pricing-btn-free { background: transparent; border: 1px solid var(--rule); color: var(--muted); }
+.pricing-btn-free:hover { border-color: var(--gold3); color: var(--ink); }
+.pricing-btn-pro { background: var(--gold); color: var(--ink); border: none; }
+.pricing-btn-pro:hover { background: var(--gold2); }
+
+/* CTA */
+.cta-section { text-align: center; padding: 7rem 2.5rem; background: var(--ink); border-top: 1px solid rgba(201,168,76,0.15); position: relative; overflow: hidden; }
+.cta-section::before { content: ''; position: absolute; top: -100px; left: 50%; transform: translateX(-50%); width: 800px; height: 500px; border-radius: 50%; background: radial-gradient(circle, rgba(201,168,76,0.07) 0%, transparent 70%); pointer-events: none; }
+.cta-section h2 { font-family: 'Cormorant Garamond', serif; font-size: clamp(44px, 7vw, 80px); font-weight: 300; letter-spacing: -0.02em; color: var(--parchment); line-height: 1; margin-bottom: 1.25rem; }
+.cta-section h2 em { font-style: italic; color: var(--gold2); }
+.cta-section p { font-family: 'Crimson Pro', serif; font-size: 18px; font-style: italic; color: var(--muted2); margin-bottom: 2.5rem; }
+.btn-gold-lg { display: inline-flex; align-items: center; gap: 10px; padding: 14px 36px; background: var(--gold); color: var(--ink); border: none; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: all 0.18s; border-radius: 2px; }
+.btn-gold-lg:hover { background: var(--gold2); transform: translateY(-1px); }
+
+/* FOOTER */
+footer { border-top: 1px solid var(--rule); padding: 2rem 2.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; background: var(--parchment2); }
+.footer-logo { font-family: 'Cormorant Garamond', serif; font-size: 16px; font-weight: 600; color: var(--ink); }
+.footer-links { display: flex; gap: 2rem; }
+.footer-links a { font-family: 'JetBrains Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); transition: color 0.15s; }
+.footer-links a:hover { color: var(--ink); }
+.footer-copy { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted2); letter-spacing: 0.08em; }
+
+@keyframes fadeIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.hero-inner > * { animation: fadeIn 0.7s ease both; }
+.hero-kicker { animation-delay: 0.05s; }
+.hero h1 { animation-delay: 0.15s; }
+.hero-sub { animation-delay: 0.25s; }
+.hero-btns { animation-delay: 0.35s; }
+.hero-note { animation-delay: 0.44s; }
+
+@media (max-width: 768px) {
+  .nav-links { display: none; }
+  .features-grid { grid-template-columns: 1fr; }
+  .feature-card { border-right: none; }
+  .feature-card:nth-last-child(-n+3) { border-bottom: 1px solid rgba(201,168,76,0.1); }
+  .feature-card:last-child { border-bottom: none; }
+  .steps-grid { grid-template-columns: 1fr; }
+  .step::after { display: none; }
+  .step { padding: 2rem 0; border-bottom: 1px solid var(--rule); }
+  .pricing-grid { grid-template-columns: 1fr; }
+  .demo-output { grid-template-columns: 1fr; }
+  .demo-col:first-child { border-right: none; border-bottom: 1px solid rgba(201,168,76,0.1); }
+  footer { flex-direction: column; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">
+    <div class="nav-logo-mark"><span>Æ</span></div>
+    ActionExtract
+  </div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how">How it works</a>
+    <a href="#pricing">Pricing</a>
+  </div>
+  <div class="nav-cta">
+    <a href="app.html" class="btn btn-ghost">Sign in</a>
+    <a href="app.html" class="btn btn-gold">Start free</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-kicker">Now powered by Groq &nbsp;·&nbsp; Instant results</div>
+    <h1>
+      Paste content.
+      <span class="rule-line"></span>
+      <em>Get actions.</em>
+    </h1>
+    <p class="hero-sub">Stop re-reading the same article three times. ActionExtract pulls out exactly what to do — in seconds.</p>
+    <div class="hero-btns">
+      <a href="app.html" class="btn btn-gold btn-lg">Extract your first — free</a>
+      <a href="#how" class="btn btn-ghost btn-lg">How it works</a>
+    </div>
+    <p class="hero-note">No credit card &nbsp;·&nbsp; 5 free extractions per day</p>
+  </div>
+
+  <div class="demo-wrap">
+    <div class="demo-card">
+      <div class="demo-bar">
+        <div class="demo-dot" style="background:#c0392b;opacity:0.7"></div>
+        <div class="demo-dot" style="background:#e67e22;opacity:0.7"></div>
+        <div class="demo-dot" style="background:#27ae60;opacity:0.7"></div>
+        <span class="demo-bar-title">actionextract.app</span>
+      </div>
+      <div class="demo-input-area">
+        <div class="demo-input-label">Input</div>
+        <div class="demo-text">"The biggest mistake founders make is building before validating. Talk to 20 customers first, understand the pain deeply, then build the minimal version that solves exactly that. Speed of learning beats speed of building every time…"</div>
+      </div>
+      <div class="demo-arrow">
+        <span>▶&nbsp; Analyzing with Groq llama-3.3-70b ···</span>
+      </div>
+      <div class="demo-output">
+        <div class="demo-col">
+          <div class="demo-col-label">Key points</div>
+          <div class="demo-point">Building before validating wastes resources</div>
+          <div class="demo-point">Talk to 20+ customers before writing code</div>
+          <div class="demo-point">Speed of learning &gt; speed of building</div>
+          <div class="demo-point">Build minimal version for exact pain point</div>
+        </div>
+        <div class="demo-col">
+          <div class="demo-col-label">Action steps</div>
+          <div class="demo-step"><div class="demo-step-box"></div>List 20 target customers to contact today</div>
+          <div class="demo-step"><div class="demo-step-box"></div>Write 5 discovery questions about the pain</div>
+          <div class="demo-step"><div class="demo-step-box"></div>Schedule calls this week, aim for 3/day</div>
+          <div class="demo-step"><div class="demo-step-box"></div>Synthesize findings into a 1-page brief</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="ticker-wrap">
+  <div class="ticker">
+    <span class="ticker-item">Articles</span>
+    <span class="ticker-item">Meeting notes</span>
+    <span class="ticker-item">YouTube videos</span>
+    <span class="ticker-item">Research papers</span>
+    <span class="ticker-item">Podcast transcripts</span>
+    <span class="ticker-item">Business reports</span>
+    <span class="ticker-item">Emails</span>
+    <span class="ticker-item">Book chapters</span>
+    <span class="ticker-item">Articles</span>
+    <span class="ticker-item">Meeting notes</span>
+    <span class="ticker-item">YouTube videos</span>
+    <span class="ticker-item">Research papers</span>
+    <span class="ticker-item">Podcast transcripts</span>
+    <span class="ticker-item">Business reports</span>
+    <span class="ticker-item">Emails</span>
+    <span class="ticker-item">Book chapters</span>
+  </div>
+</div>
+
+<section id="features" class="features-section">
+  <div class="container">
+    <div class="section-eyebrow">Features</div>
+    <div class="section-title">Everything you need.<br><em>Nothing you don't.</em></div>
+    <p class="section-sub">Built for people who move fast and read a lot.</p>
+    <div class="features-grid">
+      <div class="feature-card"><div class="feature-num">I</div><div class="feature-title">Instant extraction</div><div class="feature-desc">Groq's LPU delivers results in under 2 seconds. No waiting, no spinning. Paste and go.</div></div>
+      <div class="feature-card"><div class="feature-num">II</div><div class="feature-title">Structured output</div><div class="feature-desc">Key points + actionable steps with time estimates. Not summaries — executable tasks you can start immediately.</div></div>
+      <div class="feature-card"><div class="feature-num">III</div><div class="feature-title">YouTube support</div><div class="feature-desc">Paste any YouTube URL. We fetch the transcript and extract actions from the full video — not just the title.</div></div>
+      <div class="feature-card"><div class="feature-num">IV</div><div class="feature-title">Extraction history</div><div class="feature-desc">Every extraction saved. Search, revisit, and track what you've worked through. Pro users get unlimited history.</div></div>
+      <div class="feature-card"><div class="feature-num">V</div><div class="feature-title">Privacy first</div><div class="feature-desc">Content is never stored for training. Processed and discarded. Your notes stay yours.</div></div>
+      <div class="feature-card"><div class="feature-num">VI</div><div class="feature-title">Copy + export</div><div class="feature-desc">One click to copy all output to clipboard. Download as .txt. Paste into Notion, Linear, Obsidian — anywhere.</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="container">
+    <div class="section-eyebrow">How it works</div>
+    <div class="section-title">Three steps.<br><em>Zero friction.</em></div>
+    <div class="steps-grid">
+      <div class="step"><span class="step-num">01</span><div class="step-title">Paste your content</div><div class="step-desc">Article, video URL, meeting notes, email thread, PDF text — anything with information in it.</div></div>
+      <div class="step"><span class="step-num">02</span><div class="step-title">AI extracts structure</div><div class="step-desc">Groq's llama-3.3-70b identifies key insights and converts them into concrete, time-estimated actions.</div></div>
+      <div class="step"><span class="step-num">03</span><div class="step-title">Take action</div><div class="step-desc">Check off steps as you go. Copy to your task manager. Download the list. Ship faster.</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="pricing" class="pricing-section">
+  <div class="container" style="text-align:center">
+    <div class="section-eyebrow" style="justify-content:center">Pricing</div>
+    <div class="section-title">Simple. Honest. <em>Fair.</em></div>
+    <p class="section-sub" style="margin:0 auto">Start free. Upgrade when it saves you enough time to be obvious.</p>
+    <div class="pricing-grid">
+      <div class="pricing-card">
+        <div class="pricing-label">Free</div>
+        <div class="pricing-price">$0</div>
+        <div class="pricing-period">forever</div>
+        <div class="pricing-rule"></div>
+        <ul class="pricing-features">
+          <li class="has"><span class="feat-check y">✦</span>5 extractions per day</li>
+          <li class="has"><span class="feat-check y">✦</span>Key points + action steps</li>
+          <li class="has"><span class="feat-check y">✦</span>Copy &amp; download output</li>
+          <li class="has"><span class="feat-check y">✦</span>Last 5 history items</li>
+          <li class="no"><span class="feat-check n">–</span>YouTube transcripts</li>
+          <li class="no"><span class="feat-check n">–</span>Unlimited history</li>
+        </ul>
+        <a href="app.html" class="pricing-btn pricing-btn-free">Get started free</a>
+      </div>
+      <div class="pricing-card featured">
+        <div class="pricing-label">Pro</div>
+        <div class="pricing-price">$9</div>
+        <div class="pricing-period">per month</div>
+        <div class="pricing-rule"></div>
+        <ul class="pricing-features">
+          <li class="has"><span class="feat-check y">✦</span>Unlimited extractions</li>
+          <li class="has"><span class="feat-check y">✦</span>Key points + action steps</li>
+          <li class="has"><span class="feat-check y">✦</span>Copy &amp; download output</li>
+          <li class="has"><span class="feat-check y">✦</span>Unlimited history</li>
+          <li class="has"><span class="feat-check y">✦</span>YouTube transcripts</li>
+          <li class="has"><span class="feat-check y">✦</span>Priority processing</li>
+        </ul>
+        <a href="app.html" class="pricing-btn pricing-btn-pro">Start Pro — $9/mo</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-section">
+  <div class="container">
+    <h2>Stop reading.<br><em>Start doing.</em></h2>
+    <p>Your first 5 extractions are on us. No card needed.</p>
+    <a href="app.html" class="btn-gold-lg">Open the app →</a>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">ActionExtract</div>
+  <div class="footer-links">
+    <a href="#">Privacy</a>
+    <a href="#">Terms</a>
+    <a href="#">Contact</a>
+  </div>
+  <div class="footer-copy">Built with Groq + FastAPI</div>
+</footer>
+
+</body>
+</html>

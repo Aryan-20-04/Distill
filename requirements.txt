@@ -1,0 +1,10 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+asyncpg==0.30.0
+httpx==0.27.2
+pyjwt==2.9.0
+pydantic[email]==2.8.2
+python-dotenv==1.0.1
+passlib[bcrypt]==1.7.4
+youtube-transcript-api==1.2.4
+bcrypt==4.0.1

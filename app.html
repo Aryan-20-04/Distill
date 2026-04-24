@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ActionExtract — App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&family=JetBrains+Mono:wght@300;400;500&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink: #1a1410;
+  --ink2: #2c2419;
+  --ink3: #3d3022;
+  --parchment: #f5f0e8;
+  --parchment2: #ede6d6;
+  --parchment3: #e4dbc8;
+  --gold: #c9a84c;
+  --gold2: #e8c96d;
+  --gold3: #a07830;
+  --gold-dim: rgba(201,168,76,0.1);
+  --rule: rgba(201,168,76,0.2);
+  --rule2: rgba(201,168,76,0.12);
+  --text-warm: #2c2419;
+  --muted: #7a6d5a;
+  --muted2: #a89880;
+  --muted3: #5a5040;
+  --danger: #8b3a2a;
+  --danger-dim: rgba(139,58,42,0.1);
+  --success: #3a6b42;
+  --info: #2a4a7a;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--parchment); color: var(--text-warm); font-family: 'Crimson Pro', Georgia, serif; min-height: 100vh; }
+a { text-decoration: none; color: inherit; }
+
+/* GRAIN */
+body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: 0.45; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); }
+
+/* LAYOUT */
+.layout { display: flex; min-height: 100vh; }
+
+/* SIDEBAR */
+.sidebar {
+  width: 220px; flex-shrink: 0;
+  background: var(--ink);
+  border-right: 1px solid rgba(201,168,76,0.15);
+  display: flex; flex-direction: column;
+  padding: 1.25rem;
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 50;
+  transition: transform 0.2s;
+}
+.logo {
+  display: flex; align-items: center; gap: 9px;
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600; font-size: 16px; color: var(--parchment);
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid rgba(201,168,76,0.15);
+  margin-bottom: 1.5rem;
+}
+.logo-mark { width: 26px; height: 26px; background: var(--gold); border-radius: 2px; display: flex; align-items: center; justify-content: center; }
+.logo-mark span { font-family: 'Cormorant Garamond', serif; font-size: 13px; font-weight: 700; color: var(--ink); line-height: 1; }
+
+.nav-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 10px; border-radius: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; font-weight: 400;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted2); cursor: pointer;
+  transition: all 0.14s; margin-bottom: 2px;
+}
+.nav-item:hover { color: var(--parchment); background: rgba(201,168,76,0.08); }
+.nav-item.active { color: var(--gold); background: rgba(201,168,76,0.1); }
+.nav-item svg { width: 13px; height: 13px; fill: currentColor; flex-shrink: 0; opacity: 0.8; }
+
+.sidebar-bottom { margin-top: auto; border-top: 1px solid rgba(201,168,76,0.12); padding-top: 1.25rem; }
+.user-row { display: flex; align-items: center; gap: 9px; padding: 8px 10px; border-radius: 2px; cursor: pointer; transition: background 0.14s; }
+.user-row:hover { background: rgba(201,168,76,0.06); }
+.user-avatar { width: 28px; height: 28px; border-radius: 50%; background: rgba(201,168,76,0.12); border: 1px solid rgba(201,168,76,0.25); display: flex; align-items: center; justify-content: center; font-family: 'Cormorant Garamond', serif; font-size: 14px; font-weight: 600; color: var(--gold); flex-shrink: 0; }
+.user-name { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--parchment); letter-spacing: 0.04em; }
+.user-plan { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted2); letter-spacing: 0.06em; margin-top: 1px; }
+.quota-bar { margin: 0.75rem 10px 0; }
+.quota-label { display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted2); margin-bottom: 5px; letter-spacing: 0.06em; }
+.quota-track { height: 2px; background: rgba(201,168,76,0.1); border-radius: 1px; }
+.quota-fill { height: 100%; background: var(--gold); border-radius: 1px; transition: width 0.3s; }
+
+/* MAIN */
+.main { margin-left: 220px; flex: 1; min-width: 0; padding: 2.5rem 2.5rem 3rem; max-width: 820px; }
+
+/* PANELS */
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* PANEL HEADER */
+.panel-header { margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--rule); }
+.panel-title { font-family: 'Cormorant Garamond', serif; font-size: 36px; font-weight: 300; color: var(--ink); letter-spacing: -0.01em; line-height: 1; margin-bottom: 6px; }
+.panel-sub { font-family: 'Crimson Pro', serif; font-size: 16px; font-weight: 300; font-style: italic; color: var(--muted); }
+
+/* INPUT CARD */
+.input-card { background: var(--parchment2); border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; margin-bottom: 1rem; }
+.input-tabs { display: flex; border-bottom: 1px solid var(--rule); }
+.tab-btn {
+  flex: 1; padding: 9px 16px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px; font-weight: 500;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  background: transparent; border: none; cursor: pointer;
+  color: var(--muted); transition: color 0.14s;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+}
+.tab-btn.active { color: var(--ink); border-bottom-color: var(--gold3); }
+.tab-btn:hover:not(.active) { color: var(--muted3); }
+
+textarea {
+  width: 100%; border: none; resize: none;
+  padding: 1.25rem 1.5rem;
+  font-family: 'Crimson Pro', serif;
+  font-size: 16px; font-weight: 300;
+  background: transparent; color: var(--text-warm); outline: none;
+  min-height: 160px; line-height: 1.7;
+}
+textarea::placeholder { color: var(--muted2); font-style: italic; }
+
+.input-footer { display: flex; align-items: center; justify-content: space-between; padding: 9px 1.5rem; border-top: 1px solid var(--rule); }
+.char-count { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted2); letter-spacing: 0.06em; }
+
+.extract-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 20px;
+  background: var(--ink); color: var(--gold);
+  border: none; border-radius: 2px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px; font-weight: 500;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  cursor: pointer; transition: all 0.14s;
+}
+.extract-btn:hover { background: var(--ink2); }
+.extract-btn:active { transform: scale(0.98); }
+.extract-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.extract-btn svg { width: 11px; height: 11px; fill: currentColor; }
+
+/* PROGRESS */
+.progress-wrap { display: none; margin-bottom: 1rem; padding: 0.75rem 1.25rem; background: var(--parchment2); border: 1px solid var(--rule); border-radius: 3px; }
+.progress-wrap.show { display: block; }
+.progress-track { height: 1px; background: var(--rule); border-radius: 1px; overflow: hidden; margin-bottom: 10px; }
+.progress-fill { height: 100%; background: var(--gold3); width: 0%; transition: width 0.5s ease; border-radius: 1px; }
+.progress-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted); display: flex; align-items: center; gap: 8px; letter-spacing: 0.08em; text-transform: uppercase; }
+.dots { display: inline-flex; gap: 3px; }
+.dot { width: 3px; height: 3px; border-radius: 50%; background: var(--muted2); animation: blink 1.2s infinite; }
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%,80%,100%{opacity:0.2}40%{opacity:1} }
+
+/* OUTPUT */
+.output-wrap { display: none; animation: fadeUp 0.28s ease; }
+.output-wrap.show { display: block; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:none} }
+
+.result-card { background: var(--parchment2); border: 1px solid var(--rule); border-radius: 3px; overflow: hidden; margin-bottom: 0.75rem; }
+.result-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 1.25rem; border-bottom: 1px solid var(--rule); background: rgba(201,168,76,0.04); }
+.result-head-left { display: flex; align-items: center; gap: 10px; }
+.result-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; }
+.label-blue { color: var(--info); }
+.label-green { color: var(--gold3); }
+.badge { font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 500; padding: 2px 7px; border-radius: 2px; }
+.badge-blue { background: rgba(42,74,122,0.12); color: var(--info); }
+.badge-green { background: var(--gold-dim); color: var(--gold3); }
+
+.kp-list { list-style: none; }
+.kp-item { display: flex; gap: 12px; padding: 10px 1.25rem; border-bottom: 1px solid var(--rule2); align-items: flex-start; }
+.kp-item:last-child { border-bottom: none; }
+.kp-n { font-family: 'Cormorant Garamond', serif; font-size: 14px; font-weight: 300; color: var(--muted2); min-width: 22px; padding-top: 0; font-style: italic; }
+.kp-text { font-family: 'Crimson Pro', serif; font-size: 15px; line-height: 1.5; color: var(--text-warm); }
+
+.act-list { list-style: none; }
+.act-item { display: flex; gap: 12px; padding: 10px 1.25rem; border-bottom: 1px solid var(--rule2); align-items: flex-start; transition: opacity 0.15s; }
+.act-item:last-child { border-bottom: none; }
+.act-item.done { opacity: 0.38; }
+.act-item.done .act-text { text-decoration: line-through; }
+.check-box { width: 15px; height: 15px; border: 1px solid var(--muted2); border-radius: 1px; flex-shrink: 0; margin-top: 3px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.14s; }
+.check-box.checked { background: var(--gold3); border-color: var(--gold3); }
+.check-box.checked svg { display: block; }
+.check-box svg { display: none; width: 9px; height: 9px; fill: var(--parchment); }
+.act-body { flex: 1; }
+.act-text { font-family: 'Crimson Pro', serif; font-size: 15px; line-height: 1.5; cursor: pointer; }
+.act-time { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted2); margin-top: 3px; letter-spacing: 0.06em; }
+
+.toolbar { display: flex; gap: 6px; padding-top: 0.75rem; flex-wrap: wrap; }
+.tool-btn { display: inline-flex; align-items: center; gap: 5px; padding: 6px 14px; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 400; letter-spacing: 0.08em; text-transform: uppercase; background: transparent; border: 1px solid var(--rule); border-radius: 2px; cursor: pointer; color: var(--muted); transition: all 0.12s; }
+.tool-btn:hover { color: var(--ink); border-color: var(--gold3); }
+.tool-btn svg { width: 10px; height: 10px; fill: currentColor; }
+.tool-btn.copied { color: var(--success); border-color: rgba(58,107,66,0.3); }
+
+/* ERROR */
+.error-box { display: none; background: var(--danger-dim); border: 1px solid rgba(139,58,42,0.2); border-radius: 3px; padding: 10px 1.25rem; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--danger); margin-bottom: 1rem; letter-spacing: 0.04em; }
+.error-box.show { display: block; }
+
+/* HISTORY */
+.history-empty { text-align: center; padding: 4rem 1rem; color: var(--muted); font-family: 'Crimson Pro', serif; font-size: 16px; font-style: italic; }
+.history-grid { display: flex; flex-direction: column; gap: 8px; }
+.h-card { background: var(--parchment2); border: 1px solid var(--rule); border-radius: 3px; padding: 1.25rem; cursor: pointer; transition: border-color 0.14s, background 0.14s; }
+.h-card:hover { border-color: var(--gold3); background: var(--parchment3); }
+.h-card-snippet { font-family: 'Crimson Pro', serif; font-size: 15px; font-style: italic; color: var(--text-warm); line-height: 1.5; margin-bottom: 10px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.h-card-meta { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted2); display: flex; gap: 14px; letter-spacing: 0.06em; }
+
+/* OVERLAYS */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(26,20,16,0.7); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(6px); }
+.overlay.show { display: flex; }
+
+.auth-modal { background: var(--parchment); border: 1px solid var(--rule); border-radius: 4px; padding: 2.5rem; width: 100%; max-width: 380px; box-shadow: 0 24px 60px rgba(26,20,16,0.2); }
+.auth-title { font-family: 'Cormorant Garamond', serif; font-size: 28px; font-weight: 300; color: var(--ink); letter-spacing: -0.01em; margin-bottom: 6px; }
+.auth-sub { font-family: 'Crimson Pro', serif; font-size: 15px; font-style: italic; color: var(--muted); margin-bottom: 2rem; }
+.form-group { margin-bottom: 1rem; }
+.form-label { display: block; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+.form-input { width: 100%; padding: 10px 12px; background: var(--parchment2); border: 1px solid var(--rule); border-radius: 2px; font-family: 'Crimson Pro', serif; font-size: 15px; color: var(--text-warm); outline: none; transition: border-color 0.14s; }
+.form-input:focus { border-color: var(--gold3); }
+.auth-btn { width: 100%; padding: 11px; background: var(--ink); color: var(--gold); border: none; border-radius: 2px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: background 0.14s; margin-top: 0.5rem; }
+.auth-btn:hover { background: var(--ink2); }
+.auth-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.auth-switch { text-align: center; font-family: 'Crimson Pro', serif; font-size: 14px; color: var(--muted); margin-top: 1.25rem; }
+.auth-switch span { color: var(--gold3); cursor: pointer; font-weight: 400; }
+.auth-switch span:hover { text-decoration: underline; }
+.auth-error { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--danger); margin-top: 6px; display: none; letter-spacing: 0.04em; }
+.auth-error.show { display: block; }
+
+.upgrade-modal { background: var(--parchment); border: 1px solid var(--rule); border-radius: 4px; padding: 2.5rem; width: 100%; max-width: 380px; text-align: center; box-shadow: 0 24px 60px rgba(26,20,16,0.2); }
+.upgrade-icon { font-family: 'Cormorant Garamond', serif; font-size: 40px; font-weight: 300; color: var(--gold3); margin-bottom: 1rem; line-height: 1; }
+.upgrade-title { font-family: 'Cormorant Garamond', serif; font-size: 26px; font-weight: 300; color: var(--ink); margin-bottom: 0.5rem; }
+.upgrade-sub { font-family: 'Crimson Pro', serif; font-size: 15px; font-style: italic; color: var(--muted); margin-bottom: 2rem; line-height: 1.6; }
+.upgrade-btn { display: block; width: 100%; padding: 11px; background: var(--ink); color: var(--gold); border: none; border-radius: 2px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: background 0.14s; margin-bottom: 10px; }
+.upgrade-btn:hover { background: var(--ink2); }
+.skip-btn { background: none; border: none; font-family: 'Crimson Pro', serif; font-size: 14px; font-style: italic; color: var(--muted); cursor: pointer; }
+.skip-btn:hover { color: var(--muted3); }
+
+/* MOBILE NAV */
+.mobile-nav { display: none; position: fixed; bottom: 0; left: 0; right: 0; background: var(--ink); border-top: 1px solid rgba(201,168,76,0.15); z-index: 50; padding: 8px; flex-direction: row; justify-content: space-around; }
+.mob-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 14px; border-radius: 2px; background: none; border: none; cursor: pointer; color: var(--muted2); font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; transition: color 0.14s; }
+.mob-btn.active { color: var(--gold); }
+.mob-btn svg { width: 17px; height: 17px; fill: currentColor; }
+
+@media (max-width: 640px) {
+  .sidebar { transform: translateX(-100%); }
+  .main { margin-left: 0; padding: 1.25rem 1.25rem 5rem; }
+  .mobile-nav { display: flex; }
+}
+</style>
+</head>
+<body>
+
+<!-- AUTH OVERLAY -->
+<div class="overlay" id="authOverlay">
+  <div class="auth-modal">
+    <div class="auth-title" id="authTitle">Welcome back</div>
+    <div class="auth-sub" id="authSub">Sign in to save your extraction history.</div>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input type="email" class="form-input" id="authEmail" placeholder="you@example.com" autocomplete="email">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input type="password" class="form-input" id="authPass" placeholder="••••••••" autocomplete="current-password">
+    </div>
+    <div class="auth-error" id="authError"></div>
+    <button class="auth-btn" id="authSubmit" onclick="submitAuth()">Sign in</button>
+    <div class="auth-switch">
+      <span id="authSwitchLink" onclick="toggleAuthMode()">Don't have an account? Sign up</span>
+    </div>
+    <div class="auth-switch" id="forgotRow" style="margin-top:8px;">
+      <span onclick="showForgotPassword()" style="color:var(--muted);font-size:13px;cursor:pointer;font-style:italic;">Forgot password?</span>
+    </div>
+  </div>
+</div>
+
+<!-- FORGOT PASSWORD OVERLAY -->
+<div class="overlay" id="forgotOverlay">
+  <div class="upgrade-modal" style="max-width:360px;">
+    <div class="upgrade-title" style="font-size:22px;">Reset password</div>
+    <div class="upgrade-sub" id="forgotMsg">Enter your email and we'll send a reset link.</div>
+    <input type="email" id="forgotEmail" placeholder="you@example.com"
+      style="width:100%;background:var(--parchment2);border:1px solid var(--rule);border-radius:2px;padding:10px 12px;font-family:'Crimson Pro',serif;font-size:15px;color:var(--text-warm);outline:none;margin-bottom:12px;">
+    <button class="upgrade-btn" id="forgotSubmitBtn" onclick="submitForgot()">Send reset link</button>
+    <button class="skip-btn" onclick="closeForgot()">Cancel</button>
+  </div>
+</div>
+
+<!-- UPGRADE OVERLAY -->
+<div class="overlay" id="upgradeOverlay">
+  <div class="upgrade-modal">
+    <div class="upgrade-icon">✦</div>
+    <div class="upgrade-title">Daily limit reached</div>
+    <div class="upgrade-sub">You've used your 5 free extractions today. Upgrade to Pro for unlimited access, YouTube transcripts, and full history.</div>
+    <button class="upgrade-btn" id="upgradeCheckoutBtn" onclick="startCheckout()">Upgrade to Pro — $9/mo</button>
+    <button class="skip-btn" onclick="closeUpgrade()">Maybe tomorrow</button>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark"><span>Æ</span></div>
+      ActionExtract
+    </div>
+
+    <div class="nav-item active" id="nav-extract" onclick="showPanel('extract')">
+      <svg viewBox="0 0 16 16"><path d="M8 1l7 7-7 7-1.4-1.4L11.2 9H1V7h10.2L6.6 2.4z"/></svg>
+      Extract
+    </div>
+    <div class="nav-item" id="nav-history" onclick="showPanel('history')">
+      <svg viewBox="0 0 16 16"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm0 2a5 5 0 110 10A5 5 0 018 3zm-.5 2v4l3 1.8-.8 1.2L6 10V5h1.5z"/></svg>
+      History
+    </div>
+    <div class="nav-item" id="nav-upgrade" onclick="startCheckout()">
+      <svg viewBox="0 0 16 16"><path d="M8 1l2 5h5l-4 3 1.5 5L8 11l-4.5 3L5 9 1 6h5z"/></svg>
+      Upgrade
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="user-row" id="userRow" onclick="handleUserClick()">
+        <div class="user-avatar" id="userAvatar">?</div>
+        <div>
+          <div class="user-name" id="userName">Guest</div>
+          <div class="user-plan" id="userPlan">free plan</div>
+        </div>
+      </div>
+      <div class="quota-bar">
+        <div class="quota-label">
+          <span>Daily usage</span>
+          <span id="quotaText">0/5</span>
+        </div>
+        <div class="quota-track"><div class="quota-fill" id="quotaFill" style="width:0%"></div></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- EXTRACT PANEL -->
+    <div class="panel active" id="panel-extract">
+      <div class="panel-header">
+        <div class="panel-title">Extract actions</div>
+        <div class="panel-sub">Paste any content and get key points + steps you can act on immediately.</div>
+      </div>
+
+      <div class="error-box" id="errorBox"></div>
+
+      <div class="input-card">
+        <div class="input-tabs">
+          <button class="tab-btn active" id="tabText" onclick="switchTab('text')">Text / Article</button>
+          <button class="tab-btn" id="tabYT" onclick="switchTab('yt')">YouTube URL</button>
+        </div>
+        <textarea id="mainInput" placeholder="Paste any article, meeting notes, email, book chapter, or YouTube URL here…" maxlength="12000" oninput="updateChar()"></textarea>
+        <div class="input-footer">
+          <span class="char-count" id="charCount">0 / 12,000</span>
+          <button class="extract-btn" id="extractBtn" onclick="extract()">
+            <svg viewBox="0 0 16 16"><path d="M8 1l7 7-7 7-1.4-1.4L11.2 9H1V7h10.2L6.6 2.4z"/></svg>
+            Extract actions
+          </button>
+        </div>
+      </div>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-label">
+          <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+          <span id="progressLabel">Analyzing content…</span>
+        </div>
+      </div>
+
+      <div class="output-wrap" id="outputWrap">
+        <div class="result-card">
+          <div class="result-head">
+            <div class="result-head-left">
+              <span class="result-label label-blue">Key points</span>
+              <span class="badge badge-blue" id="ptsBadge">0</span>
+            </div>
+          </div>
+          <ul class="kp-list" id="kpList"></ul>
+        </div>
+
+        <div class="result-card">
+          <div class="result-head">
+            <div class="result-head-left">
+              <span class="result-label label-green">Action steps</span>
+              <span class="badge badge-green" id="actBadge">0</span>
+            </div>
+          </div>
+          <ul class="act-list" id="actList"></ul>
+        </div>
+
+        <div class="toolbar">
+          <button class="tool-btn" id="copyBtn" onclick="copyOutput()">
+            <svg viewBox="0 0 16 16"><path d="M10 0H2C1.4 0 1 .4 1 1v10h1V1h8V0zm4 3H5C4.4 3 4 3.4 4 4v11c0 .6.4 1 1 1h9c.6 0 1-.4 1-1V4c0-.6-.4-1-1-1zm0 12H5V4h9v11z"/></svg>
+            Copy all
+          </button>
+          <button class="tool-btn" onclick="downloadOutput()">
+            <svg viewBox="0 0 16 16"><path d="M8 11L4.7 7.7l.7-.7 2.1 2.1V1h1v8.1l2.1-2.1.7.7L8 11zm-5 2h10v1H3v-1z"/></svg>
+            Download .txt
+          </button>
+          <button class="tool-btn" onclick="resetExtract()" style="margin-left:auto">
+            <svg viewBox="0 0 16 16"><path d="M8 2C4.7 2 2 4.7 2 8s2.7 6 6 6 6-2.7 6-6h-1c0 2.8-2.2 5-5 5S3 10.8 3 8s2.2-5 5-5c1.5 0 2.8.6 3.8 1.6L10 6h4V2l-1.5 1.5C11.3 2.6 9.8 2 8 2z"/></svg>
+            New extract
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORY PANEL -->
+    <div class="panel" id="panel-history">
+      <div class="panel-header">
+        <div class="panel-title">History</div>
+        <div class="panel-sub" id="histSubtitle">Your last 5 extractions. Upgrade for unlimited.</div>
+      </div>
+      <div id="historyContent"><div class="history-empty">No extractions yet. Go extract something.</div></div>
+    </div>
+  </main>
+</div>
+
+<!-- MOBILE NAV -->
+<div class="mobile-nav">
+  <button class="mob-btn active" id="mob-extract" onclick="showPanel('extract')">
+    <svg viewBox="0 0 16 16"><path d="M8 1l7 7-7 7-1.4-1.4L11.2 9H1V7h10.2L6.6 2.4z"/></svg>
+    Extract
+  </button>
+  <button class="mob-btn" id="mob-history" onclick="showPanel('history')">
+    <svg viewBox="0 0 16 16"><path d="M8 1a7 7 0 100 14A7 7 0 008 1zm0 2a5 5 0 110 10A5 5 0 018 3zm-.5 2v4l3 1.8-.8 1.2L6 10V5h1.5z"/></svg>
+    History
+  </button>
+</div>
+
+<script>
+const API_BASE = 'http://localhost:8000';
+
+let state = {
+  tab: 'text',
+  token: localStorage.getItem('ae_token') || null,
+  user: JSON.parse(localStorage.getItem('ae_user') || 'null'),
+  quota: 0,
+  history: JSON.parse(localStorage.getItem('ae_history') || '[]'),
+  currentResult: null,
+  authMode: 'login'
+};
+
+function init() {
+  updateUserUI();
+  updateQuotaUI();
+  renderHistory();
+  if (!state.token) {
+    setTimeout(() => { if (!state.token) showAuth(); }, 2000);
+  } else {
+    fetchQuota();
+    if (new URLSearchParams(location.search).get('upgraded') === '1') {
+      history.replaceState({}, '', location.pathname);
+      fetch(API_BASE + '/quota', { headers: { 'Authorization': 'Bearer ' + state.token } })
+        .then(r => r.json()).then(d => {
+          if (d.is_pro && state.user) {
+            state.user.is_pro = true;
+            localStorage.setItem('ae_user', JSON.stringify(state.user));
+            updateUserUI(); updateQuotaUI();
+            showError('✦ Welcome to Pro! Unlimited extractions unlocked.');
+            setTimeout(hideError, 4000);
+          }
+        }).catch(() => {});
+    }
+  }
+}
+
+function showPanel(name) {
+  ['extract','history'].forEach(p => {
+    document.getElementById('panel-' + p).classList.toggle('active', p === name);
+    document.getElementById('nav-' + p)?.classList.toggle('active', p === name);
+    document.getElementById('mob-' + p)?.classList.toggle('active', p === name);
+  });
+  if (name === 'history') renderHistory();
+}
+
+function switchTab(t) {
+  state.tab = t;
+  document.getElementById('tabText').classList.toggle('active', t === 'text');
+  document.getElementById('tabYT').classList.toggle('active', t === 'yt');
+  document.getElementById('mainInput').placeholder =
+    t === 'yt' ? 'Paste a YouTube URL (e.g. https://youtube.com/watch?v=…)…'
+               : 'Paste any article, meeting notes, email, book chapter here…';
+}
+
+function updateChar() {
+  const n = document.getElementById('mainInput').value.length;
+  document.getElementById('charCount').textContent = n.toLocaleString() + ' / 12,000';
+}
+
+async function extract() {
+  const input = document.getElementById('mainInput').value.trim();
+  if (!input) return showError('Paste some content first.');
+  if (input.length < 30) return showError('Content too short — try something more substantial.');
+
+  hideError();
+  setLoading(true);
+  document.getElementById('outputWrap').classList.remove('show');
+
+  try {
+    const headers = { 'Content-Type': 'application/json' };
+    if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
+
+    const res = await fetch(API_BASE + '/extract', {
+      method: 'POST', headers,
+      body: JSON.stringify({ content: input, type: state.tab })
+    });
+    const data = await res.json();
+    setLoading(false);
+
+    if (res.status === 402) { showUpgrade(); return; }
+    if (res.status === 401) { showAuth(); return; }
+    if (!res.ok) { showError(data.detail || 'Server error. Try again.'); return; }
+
+    state.currentResult = { data, input };
+    state.quota = data.quota_used || state.quota + 1;
+    updateQuotaUI();
+    renderOutput(data);
+    saveToLocalHistory(input, data);
+
+  } catch (e) {
+    setLoading(false);
+    await extractFallback(input);
+  }
+}
+
+async function extractFallback(input) {
+  const GROQ_KEY = document.getElementById('mainInput').dataset.groqKey || '';
+  if (!GROQ_KEY) { showError('Backend not connected. Set API_BASE to your server URL.'); return; }
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + GROQ_KEY },
+      body: JSON.stringify({
+        model: 'llama-3.3-70b-versatile',
+        messages: [{ role: 'user', content: buildPrompt(input) }],
+        temperature: 0.3, max_tokens: 800, response_format: { type: 'json_object' }
+      })
+    });
+    const d = await res.json();
+    const parsed = JSON.parse(d.choices[0].message.content);
+    state.currentResult = { data: parsed, input };
+    renderOutput(parsed);
+    saveToLocalHistory(input, parsed);
+  } catch(e) {
+    showError('Extraction failed. Please check your connection.');
+  }
+}
+
+function buildPrompt(content) {
+  return `Extract from the following content and return ONLY valid JSON with this exact schema:
+{"key_points":["string"],"actions":[{"step":"string","time":"string"}]}
+
+Rules: key_points = 4-6 short punchy bullets (max 15 words each). actions = 4-7 specific executable steps starting with a verb, with realistic time estimates. Be ruthlessly concise.
+
+Content:
+${content.slice(0, 8000)}`;
+}
+
+const loadingMsgs = ['Analyzing content…','Identifying key insights…','Structuring action steps…','Almost done…'];
+let loadTimer, progTimer, loadIdx = 0;
+
+function setLoading(on) {
+  document.getElementById('progressWrap').classList.toggle('show', on);
+  document.getElementById('extractBtn').disabled = on;
+  if (on) {
+    loadIdx = 0;
+    document.getElementById('progressFill').style.width = '0%';
+    document.getElementById('progressLabel').textContent = loadingMsgs[0];
+    loadTimer = setInterval(() => {
+      loadIdx = (loadIdx + 1) % loadingMsgs.length;
+      document.getElementById('progressLabel').textContent = loadingMsgs[loadIdx];
+    }, 1800);
+    let p = 0;
+    progTimer = setInterval(() => {
+      p = Math.min(p + Math.random() * 9, 88);
+      document.getElementById('progressFill').style.width = Math.round(p) + '%';
+    }, 350);
+  } else {
+    clearInterval(loadTimer); clearInterval(progTimer);
+    document.getElementById('progressFill').style.width = '100%';
+    setTimeout(() => { document.getElementById('progressFill').style.width = '0%'; }, 500);
+  }
+}
+
+function renderOutput(data) {
+  const kpList = document.getElementById('kpList');
+  kpList.innerHTML = '';
+  (data.key_points || []).forEach((pt, i) => {
+    const li = document.createElement('li');
+    li.className = 'kp-item';
+    li.innerHTML = `<span class="kp-n">${['I','II','III','IV','V','VI','VII'][i] || (i+1)}</span><span class="kp-text">${esc(pt)}</span>`;
+    kpList.appendChild(li);
+  });
+  document.getElementById('ptsBadge').textContent = (data.key_points || []).length;
+
+  const actList = document.getElementById('actList');
+  actList.innerHTML = '';
+  (data.actions || []).forEach((act, i) => {
+    const li = document.createElement('li');
+    li.className = 'act-item';
+    li.id = 'act-' + i;
+    li.innerHTML = `
+      <div class="check-box" id="chk-${i}" onclick="toggle(${i})">
+        <svg viewBox="0 0 9 9"><path d="M1 4.5l2.5 2.5 4.5-5" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="act-body">
+        <div class="act-text" onclick="toggle(${i})">${esc(act.step)}</div>
+        ${act.time ? `<div class="act-time">~ ${esc(act.time)}</div>` : ''}
+      </div>`;
+    actList.appendChild(li);
+  });
+  document.getElementById('actBadge').textContent = (data.actions || []).length;
+
+  document.getElementById('outputWrap').classList.add('show');
+  document.getElementById('outputWrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function toggle(i) {
+  const item = document.getElementById('act-' + i);
+  const chk = document.getElementById('chk-' + i);
+  const done = !item.classList.contains('done');
+  item.classList.toggle('done', done);
+  chk.classList.toggle('checked', done);
+}
+
+function copyOutput() {
+  if (!state.currentResult) return;
+  const { data } = state.currentResult;
+  let txt = '▸ KEY POINTS\n' + (data.key_points || []).map((p,i) => `${i+1}. ${p}`).join('\n');
+  txt += '\n\n▸ ACTION STEPS\n' + (data.actions || []).map(a => `[ ] ${a.step}${a.time ? ' (~'+a.time+')' : ''}`).join('\n');
+  navigator.clipboard.writeText(txt).then(() => {
+    const btn = document.getElementById('copyBtn');
+    btn.classList.add('copied');
+    btn.innerHTML = btn.innerHTML.replace('Copy all', 'Copied ✓');
+    setTimeout(() => { btn.classList.remove('copied'); btn.innerHTML = btn.innerHTML.replace('Copied ✓', 'Copy all'); }, 2200);
+  });
+}
+
+function downloadOutput() {
+  if (!state.currentResult) return;
+  const { data, input } = state.currentResult;
+  let txt = 'ACTIONEXTRACT OUTPUT — ' + new Date().toLocaleString() + '\n' + '─'.repeat(48) + '\n\n';
+  txt += 'ORIGINAL (preview):\n' + input.slice(0, 300) + (input.length > 300 ? '...' : '') + '\n\n';
+  txt += 'KEY POINTS:\n' + (data.key_points || []).map((p,i) => `${i+1}. ${p}`).join('\n');
+  txt += '\n\nACTION STEPS:\n' + (data.actions || []).map((a,i) => `[ ] ${i+1}. ${a.step}${a.time ? ' (~'+a.time+')' : ''}`).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
+  a.download = 'actions-' + Date.now() + '.txt';
+  a.click();
+}
+
+function resetExtract() {
+  document.getElementById('mainInput').value = '';
+  document.getElementById('outputWrap').classList.remove('show');
+  updateChar();
+}
+
+function saveToLocalHistory(input, data) {
+  const entry = { id: Date.now(), snippet: input.slice(0, 120), data, time: new Date().toISOString() };
+  state.history.unshift(entry);
+  if (state.history.length > 5) state.history = state.history.slice(0, 5);
+  localStorage.setItem('ae_history', JSON.stringify(state.history));
+}
+
+function renderHistory() {
+  const el = document.getElementById('historyContent');
+  if (!state.history.length) { el.innerHTML = '<div class="history-empty">No extractions yet. Go extract something.</div>'; return; }
+  el.innerHTML = '<div class="history-grid">' +
+    state.history.map((h, i) => `
+      <div class="h-card" onclick="loadHistory(${i})">
+        <div class="h-card-snippet">${esc(h.snippet)}${h.snippet.length >= 120 ? '…' : ''}</div>
+        <div class="h-card-meta">
+          <span>${relTime(h.time)}</span>
+          <span>${(h.data.key_points||[]).length} key points</span>
+          <span>${(h.data.actions||[]).length} actions</span>
+        </div>
+      </div>`).join('') + '</div>';
+}
+
+function loadHistory(i) {
+  const h = state.history[i];
+  state.currentResult = { data: h.data, input: h.snippet };
+  document.getElementById('mainInput').value = h.snippet;
+  updateChar();
+  renderOutput(h.data);
+  showPanel('extract');
+}
+
+function relTime(iso) {
+  const diff = (Date.now() - new Date(iso)) / 1000;
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.round(diff/60) + 'm ago';
+  if (diff < 86400) return Math.round(diff/3600) + 'h ago';
+  return Math.round(diff/86400) + 'd ago';
+}
+
+async function fetchQuota() {
+  if (!state.token) return;
+  try {
+    const res = await fetch(API_BASE + '/quota', { headers: { 'Authorization': 'Bearer ' + state.token } });
+    const data = await res.json();
+    state.quota = data.used || 0;
+    updateQuotaUI();
+  } catch(e) {}
+}
+
+function updateQuotaUI() {
+  const used = state.quota;
+  const limit = state.user?.is_pro ? '∞' : '5';
+  const pct = state.user?.is_pro ? 0 : Math.min((used/5)*100, 100);
+  document.getElementById('quotaText').textContent = used + '/' + limit;
+  document.getElementById('quotaFill').style.width = Math.round(pct) + '%';
+}
+
+function showAuth(mode = 'login') {
+  state.authMode = mode;
+  document.getElementById('authTitle').textContent = mode === 'login' ? 'Welcome back' : 'Create account';
+  document.getElementById('authSub').textContent = mode === 'login'
+    ? 'Sign in to save your extraction history.'
+    : 'Free account — 5 extractions per day.';
+  document.getElementById('authSubmit').textContent = mode === 'login' ? 'Sign in' : 'Create account';
+  document.getElementById('authSwitchLink').textContent = mode === 'login'
+    ? "Don't have an account? Sign up"
+    : "Already have one? Sign in";
+  document.getElementById('authError').classList.remove('show');
+  document.getElementById('forgotRow').style.display = mode === 'login' ? '' : 'none';
+  document.getElementById('authOverlay').classList.add('show');
+}
+
+function toggleAuthMode() { showAuth(state.authMode === 'login' ? 'signup' : 'login'); }
+
+async function submitAuth() {
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPass').value;
+  const errEl = document.getElementById('authError');
+  errEl.classList.remove('show');
+  if (!email || !password) { errEl.textContent = 'Email and password required.'; errEl.classList.add('show'); return; }
+
+  const btn = document.getElementById('authSubmit');
+  btn.disabled = true; btn.textContent = 'Please wait…';
+
+  try {
+    const endpoint = state.authMode === 'login' ? '/auth/login' : '/auth/signup';
+    const res = await fetch(API_BASE + endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || 'Auth failed');
+    state.token = data.token;
+    state.user = data.user;
+    localStorage.setItem('ae_token', data.token);
+    localStorage.setItem('ae_user', JSON.stringify(data.user));
+    document.getElementById('authOverlay').classList.remove('show');
+    updateUserUI();
+    fetchQuota();
+  } catch(e) {
+    errEl.textContent = e.message;
+    errEl.classList.add('show');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = state.authMode === 'login' ? 'Sign in' : 'Create account';
+  }
+}
+
+function handleUserClick() {
+  if (!state.token) showAuth();
+  else if (confirm('Sign out?')) {
+    state.token = null; state.user = null;
+    localStorage.removeItem('ae_token'); localStorage.removeItem('ae_user');
+    updateUserUI();
+  }
+}
+
+function updateUserUI() {
+  const u = state.user;
+  document.getElementById('userName').textContent = u ? u.email.split('@')[0] : 'Guest';
+  document.getElementById('userPlan').textContent = u?.is_pro ? 'pro plan' : 'free plan';
+  document.getElementById('userAvatar').textContent = u ? u.email[0].toUpperCase() : '?';
+}
+
+function showUpgrade() { document.getElementById('upgradeOverlay').classList.add('show'); }
+function closeUpgrade() { document.getElementById('upgradeOverlay').classList.remove('show'); }
+
+async function startCheckout() {
+  const btn = document.getElementById('upgradeCheckoutBtn');
+  if (btn) { btn.textContent = 'Loading…'; btn.disabled = true; }
+  try {
+    const res = await fetch(API_BASE + '/stripe/checkout', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + state.token },
+    });
+    if (res.status === 503) { window.location.href = 'index.html#pricing'; return; }
+    const data = await res.json();
+    if (data.url) window.location.href = data.url;
+    else window.location.href = 'index.html#pricing';
+  } catch(e) {
+    window.location.href = 'index.html#pricing';
+  }
+}
+
+function showForgotPassword() {
+  document.getElementById('authOverlay').classList.remove('show');
+  document.getElementById('forgotEmail').value = '';
+  document.getElementById('forgotMsg').textContent = 'Enter your email and we\'ll send a reset link.';
+  document.getElementById('forgotMsg').style.color = '';
+  document.getElementById('forgotSubmitBtn').disabled = false;
+  document.getElementById('forgotSubmitBtn').textContent = 'Send reset link';
+  document.getElementById('forgotOverlay').classList.add('show');
+}
+
+function closeForgot() { document.getElementById('forgotOverlay').classList.remove('show'); }
+
+async function submitForgot() {
+  const email = document.getElementById('forgotEmail').value.trim();
+  const msg = document.getElementById('forgotMsg');
+  const btn = document.getElementById('forgotSubmitBtn');
+  if (!email) { msg.textContent = 'Please enter your email.'; msg.style.color = 'var(--danger)'; return; }
+  btn.disabled = true; btn.textContent = 'Sending…';
+  try {
+    await fetch(API_BASE + '/auth/forgot-password', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ email }),
+    });
+    msg.textContent = 'If that email exists, a reset link has been sent. Check your inbox.';
+    msg.style.color = 'var(--success)';
+    btn.textContent = 'Sent ✓';
+  } catch(e) {
+    msg.textContent = 'Network error. Try again.'; msg.style.color = 'var(--danger)'; btn.disabled = false; btn.textContent = 'Send reset link';
+  }
+}
+
+function showError(msg) { const e = document.getElementById('errorBox'); e.textContent = msg; e.classList.add('show'); }
+function hideError() { document.getElementById('errorBox').classList.remove('show'); }
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+init();
+</script>
+</body>
+</html>
